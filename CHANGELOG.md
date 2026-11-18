@@ -1,5 +1,17 @@
 # Changelog — pc-optim
 
+## v1.2.2 — 2026-11-18
+
+### Ajouté
+
+- **§1.6 Temp par famille de noms.** Run du 2026-11-18 : C: à 8,4 GB libres, Temp à 19,6 GB, mais le top 10
+  (320 MB au plus) ne désignait aucune cause. Les 19,3 GB tenaient en 1 467 dossiers de quatre familles
+  laissées par des outils de rendu (`remotion-v*-assets*`, `remotion-webpack-bundle-*`, `react-motion-render*`,
+  `puppeteer_dev_chrome_profile-*`), un dossier par exécution, jamais supprimés. Le scan regroupe désormais
+  les sous-dossiers du Temp par nom sans suffixe aléatoire (champ `temp_families` du JSON) ; le rapport
+  affiche ce tableau avant le top 10. Suites de 4 chiffres et plus remplacées par `#` (`HeadlessChrome*` :
+  64 dossiers, `scoped_dir#_*` : 47, sur le Temp du même jour, après purge) ; noms en GUID réunis sous `<guid>`.
+
 ## v1.2.1 — 2026-10-09
 
 Fusion de la v1.1.2 (correctif du même jour, resté local) dans la v1.2.0 publiée.

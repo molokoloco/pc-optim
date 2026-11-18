@@ -9,7 +9,7 @@ param(
 
 . "$PSScriptRoot\_common.ps1"
 
-$SKILL_VERSION = '1.2.1'
+$SKILL_VERSION = '1.2.2'
 
 # Au-delà de ce taux de remplissage, C: ne sort jamais « propre » ni « rien d'urgent »,
 # quel que soit le gain identifié.
@@ -96,6 +96,7 @@ $devCaches     = @(if ($dev)  { Get-Items $dev.package_caches })
 $devNodeMods   = @(if ($dev)  { Get-Items $dev.node_modules_orphans })
 $diskRootFiles = @(if ($disk) { Get-Items $disk.root_files })
 $diskTempTop   = @(if ($disk) { Get-Items $disk.temp_top })
+$diskTempFam   = @(if ($disk) { Get-Items $disk.temp_families })
 $diskAppData   = @(if ($disk) { Get-Items $disk.appdata_detail })
 
 $machine = if ($disk) { $disk.machine } else { _Get-MachineInfo }
@@ -213,7 +214,12 @@ $diskTempTopMd = if ($diskTempTop.Count -gt 0) {
     $rows = $diskTempTop | ForEach-Object {
         "| ``$(Esc-Md $_.path)`` | $($_.size_human) |"
     }
-    "| Dossier | Taille |`n|---|---|`n" + ($rows -join "`n")
+    $famMd = if ($diskTempFam.Count -gt 0) {
+        $frows = $diskTempFam | ForEach-Object { "| ``$(Esc-Md $_.family)`` | $($_.count) | $($_.size_human) |" }
+        "**Par famille de noms** (suffixe aléatoire retiré) — un outil qui laisse un dossier par exécution ressort ici :`n`n" +
+        "| Famille | Dossiers | Taille |`n|---|---|---|`n" + ($frows -join "`n") + "`n`n**Plus gros dossiers :**`n`n"
+    } else { "" }
+    $famMd + "| Dossier | Taille |`n|---|---|`n" + ($rows -join "`n")
 } else { "_(Temp vide, ou scan antérieur à la v1.2.0)_" }
 
 $diskAppDataMd = if ($diskAppData.Count -gt 0) {

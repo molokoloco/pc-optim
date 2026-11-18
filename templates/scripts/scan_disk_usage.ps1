@@ -56,7 +56,29 @@ $rootFiles = @(Get-ChildItem -LiteralPath 'C:\' -Force -File -ErrorAction Silent
     })
 
 _Write-Phase "scan_disk_usage : détail Temp utilisateur (top $DetailTopN)"
-$tempTop = @(_Get-TopFolders -ParentPath (_Resolve-LongPath "$env:LOCALAPPDATA\Temp") -TopN $DetailTopN)
+$tempAll = @(_Get-TopFolders -ParentPath (_Resolve-LongPath "$env:LOCALAPPDATA\Temp") -TopN ([int]::MaxValue))
+$tempTop = @($tempAll | Select-Object -First $DetailTopN)
+
+# Familles : un outil qui crée un dossier par exécution (Remotion, puppeteer…) en laisse des centaines de
+# petits, invisibles au top 10. Run du 2026-11-18 : 19,3 GB répartis sur 1 467 dossiers, le plus gros à 320 MB.
+# Famille = nom sans son suffixe aléatoire final (HeadlessChrome<n>, scoped_dir<pid>_<n> : suites de 4 chiffres
+# et plus remplacées par #) ; les noms en GUID forment la famille <guid> ; un nom réduit à rien reste le sien.
+$tempFamilies = @($tempAll | Group-Object {
+        $n = Split-Path -Leaf $_.path
+        if ($n -match '^[0-9a-fA-F-]{8,}$' -and $n -match '-') { '<guid>'; return }
+        $f = ($n -replace '[A-Za-z0-9_]{5,}(\.tmp)?$', '') -replace '[-_.][0-9a-fA-F-]{6,}.*$', ''
+        if (-not $f -and $n -match '^(.+?)\d{5,}$') { $f = $Matches[1] }
+        if ($f) { "$($f -replace '\d{4,}', '#')*" } else { $n }
+    } | ForEach-Object {
+        $sum = [long](($_.Group | Measure-Object size_bytes -Sum).Sum)
+        [PSCustomObject]@{
+            family     = $_.Name
+            count      = $_.Count
+            size_bytes = $sum
+            size_human = _Format-Size $sum
+            size_gb    = _To-GB $sum
+        }
+    } | Sort-Object size_bytes -Descending | Select-Object -First $DetailTopN)
 
 _Write-Phase "scan_disk_usage : détail AppData (Local / LocalLow / Roaming, top $DetailTopN)"
 # Un niveau de plus sous AppData, sinon le plus gros poste du profil tient en une seule ligne.
@@ -112,6 +134,7 @@ $output = [PSCustomObject]@{
     archives    = $archiveFindings
     root_files  = $rootFiles
     temp_top    = $tempTop
+    temp_families = $tempFamilies
     appdata_detail = $appDataDetail
     totals     = [PSCustomObject]@{
         recoverable_temp_gb = [math]::Round((($tempRecoverable | Measure-Object size_bytes -Sum).Sum / 1GB), 2)

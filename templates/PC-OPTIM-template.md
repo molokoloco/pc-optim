@@ -55,7 +55,7 @@
 
 {{DISK_ROOT_FILES}}
 
-### 1.6 Détail du Temp utilisateur (top sous-dossiers)
+### 1.6 Détail du Temp utilisateur (familles, puis plus gros dossiers)
 
 {{DISK_TEMP_TOP}}
 
